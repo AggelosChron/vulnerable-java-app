@@ -237,15 +237,13 @@ public class VulnerableController {
     public Map<String, Object> deserialize(@RequestBody byte[] data) {
         Map<String, Object> response = new HashMap<>();
         try (ByteArrayInputStream bis = new ByteArrayInputStream(data);
-             ObjectInputStream ois = new ObjectInputStream(bis) {
-                 @Override
-                 protected Class<?> resolveClass(ObjectStreamClass desc) throws IOException, ClassNotFoundException {
-                     if (!desc.getName().equals(String.class.getName())) {
-                         throw new InvalidClassException("Unauthorized deserialization attempt", desc.getName());
-                     }
-                     return super.resolveClass(desc);
-                 }
-             }) {
+             ObjectInputStream ois = new ObjectInputStream(bis)) {
+            ois.setObjectInputFilter(info -> {
+                if (info.serialClass() != null && info.serialClass() != String.class) {
+                    return ObjectInputFilter.Status.REJECTED;
+                }
+                return ObjectInputFilter.Status.ALLOWED;
+            });
             Object obj = ois.readObject();
             response.put("result", obj.toString());
         } catch (Exception e) {
